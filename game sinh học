@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<title>🎮 Hành trình Sinh vật qua các đại địa chất</title>
+<style>
+  body { font-family:'Segoe UI',Arial,sans-serif; background:linear-gradient(120deg,#4facfe,#00f2fe); margin:0; padding:20px; }
+  .game { max-width:900px; margin:auto; background:white; padding:25px; border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,0.25); }
+  h1 { text-align:center; margin:5px 0; }
+  .level { text-align:center; font-weight:bold; color:#555; margin-bottom:10px; }
+  .top { display:flex; justify-content:space-between; margin-bottom:15px; gap:10px; }
+  .box { flex:1; background:#f1f3f9; padding:10px 15px; border-radius:12px; font-weight:bold; text-align:center; }
+  .question { font-size:20px; margin:20px 0 15px; }
+  .answers button { display:block; width:100%; margin:10px 0; padding:12px; font-size:16px; border-radius:12px; border:none; cursor:pointer; background:#eef1ff; transition:0.2s; text-align:left; }
+  .answers button:hover { background:#dbe1ff; }
+  .correct { background:#b6f2c2 !important; }
+  .wrong { background:#f7b6b6 !important; }
+  .status { margin-top:15px; font-weight:bold; text-align:center; }
+  .next { margin:20px auto 0; display:block; padding:12px 36px; font-size:16px; border:none; border-radius:24px; cursor:pointer; background:#4facfe; color:white; }
+</style>
+</head>
+<body>
+<div class="game" id="app">
+
+  <!-- MÀN HÌNH NHẬP TÊN -->
+  <div id="startScreen">
+    <h1>🎮 HÀNH TRÌNH SINH VẬT</h1>
+    <p style="text-align:center;font-size:18px;">Nhập tên học sinh để bắt đầu</p>
+    <input id="playerName" placeholder="Nhập tên của bạn" style="width:100%;padding:12px;font-size:16px;border-radius:12px;border:1px solid #ccc;" />
+    <button class="next" id="startBtn">▶ Bắt đầu chơi</button>
+  </div>
+
+  <!-- MÀN HÌNH CHƠI GAME -->
+  <div id="gameScreen" style="display:none;">
+    <h1>🎮 HÀNH TRÌNH SINH VẬT</h1>
+    <div id="level" class="level"></div>
+    <div class="top">
+      <div class="box">⏱ <span id="time">20</span>s</div>
+      <div class="box">⭐ <span id="score">0</span> điểm</div>
+      <div class="box">👤 <span id="playerLabel"></span></div>
+    </div>
+    <div id="question" class="question"></div>
+    <div id="answers" class="answers"></div>
+    <div id="status" class="status"></div>
+    <button class="next" id="nextBtn">Câu tiếp theo</button>
+  </div>
+</div>
+
+<!-- ÂM THANH -->
+<audio id="sound-correct" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+<audio id="sound-wrong" src="https://actions.google.com/sounds/v1/cartoon/boing.ogg"></audio>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+  const el = {
+    startScreen: document.getElementById('startScreen'),
+    gameScreen: document.getElementById('gameScreen'),
+    playerName: document.getElementById('playerName'),
+    playerLabel: document.getElementById('playerLabel'),
+    level: document.getElementById('level'),
+    time: document.getElementById('time'),
+    score: document.getElementById('score'),
+    question: document.getElementById('question'),
+    answers: document.getElementById('answers'),
+    status: document.getElementById('status'),
+    startBtn: document.getElementById('startBtn'),
+    nextBtn: document.getElementById('nextBtn'),
+    app: document.getElementById('app'),
+    soundCorrect: document.getElementById('sound-correct'),
+    soundWrong: document.getElementById('sound-wrong'),
+  };
+
+  /************** 50 CÂU HỎI **************/
+  const quiz = [
+    // LEVEL 1 – ĐẠI NGUYÊN SINH (12 câu)
+    {l:1,q:"Trái Đất hình thành cách đây khoảng bao nhiêu triệu năm?",a:["2500","3500","4600","1500"],c:2},
+    {l:1,q:"Sinh vật sống đầu tiên là?",a:["Nhân thực","Đa bào","Nhân sơ","Không xương sống"],c:2},
+    {l:1,q:"Sinh vật nhân thực xuất hiện ở đại nào?",a:["Thái cổ","Nguyên sinh","Cổ sinh","Trung sinh"],c:1},
+    {l:1,q:"Tảo xuất hiện lần đầu ở đại nào?",a:["Thái cổ","Nguyên sinh","Cổ sinh","Trung sinh"],c:1},
+    {l:1,q:"Môi trường sống đầu tiên của sinh vật là?",a:["Đất","Không khí","Nước","Trên cạn"],c:2},
+    {l:1,q:"Sinh vật nhân sơ có đặc điểm nào?",a:["Có nhân thật","Chưa có nhân hoàn chỉnh","Có ti thể","Có lục lạp"],c:1},
+    {l:1,q:"Vi khuẩn lam có vai trò gì quan trọng?",a:["Hô hấp","Quang hợp giải phóng O₂","Ký sinh","Phân giải"],c:1},
+    {l:1,q:"Khí quyển Trái Đất ban đầu không có nhiều khí nào?",a:["CO₂","O₂","H₂O","N₂"],c:1},
+    {l:1,q:"Sinh vật nhân thực đầu tiên là?",a:["Vi khuẩn","Tảo","Nấm","Động vật"],c:1},
+    {l:1,q:"Đại Nguyên sinh kéo dài bao lâu?",a:["1 tỉ năm","2 tỉ năm","4 tỉ năm","500 triệu năm"],c:1},
+    {l:1,q:"Quá trình hình thành sinh vật đầu tiên gắn với môi trường nào?",a:["Nước","Đất","Không khí","Băng"],c:0},
+    {l:1,q:"Sinh vật đa bào xuất hiện vào cuối đại nào?",a:["Nguyên sinh","Cổ sinh","Trung sinh","Tân sinh"],c:0},
+
+    // LEVEL 2 – ĐẠI CỔ SINH (14 câu)
+    {l:2,q:"Kỉ Cambri thuộc đại nào?",a:["Nguyên sinh","Cổ sinh","Trung sinh","Tân sinh"],c:1},
+    {l:2,q:"Bùng nổ sinh giới diễn ra ở kỉ nào?",a:["Silua","Cambri","Đêvôn","Cacbon"],c:1},
+    {l:2,q:"Động vật lên cạn đầu tiên là?",a:["Cá","Lưỡng cư","Bò sát","Thú"],c:1},
+    {l:2,q:"Thực vật có mạch xuất hiện ở kỉ nào?",a:["Cambri","Silua","Đêvôn","Pecmi"],c:1},
+    {l:2,q:"Cá phát triển mạnh ở kỉ nào?",a:["Silua","Đêvôn","Cacbon","Pecmi"],c:1},
+    {l:2,q:"Lưỡng cư phát triển mạnh ở kỉ nào?",a:["Đêvôn","Cacbon","Pecmi","Silua"],c:1},
+    {l:2,q:"Bò sát xuất hiện lần đầu ở kỉ nào?",a:["Silua","Đêvôn","Cacbon","Pecmi"],c:2},
+    {l:2,q:"Thực vật hạt trần xuất hiện ở kỉ nào?",a:["Cacbon","Pecmi","Silua","Cambri"],c:1},
+    {l:2,q:"Sự tuyệt diệt lớn cuối đại Cổ sinh xảy ra ở kỉ nào?",a:["Cacbon","Pecmi","Silua","Đêvôn"],c:1},
+    {l:2,q:"Đại Cổ sinh kéo dài khoảng bao nhiêu triệu năm?",a:["200","300","400","500"],c:3},
+    {l:2,q:"Sinh vật biển phát triển mạnh nhất ở kỉ nào?",a:["Cambri","Silua","Đêvôn","Cacbon"],c:0},
+    {l:2,q:"Thực vật chiếm ưu thế ở cuối đại Cổ sinh là?",a:["Rêu","Quyết","Hạt trần","Hạt kín"],c:2},
+    {l:2,q:"Động vật có xương sống xuất hiện ở đại nào?",a:["Nguyên sinh","Cổ sinh","Trung sinh","Tân sinh"],c:1},
+    {l:2,q:"Nguyên nhân tuyệt diệt cuối đại Cổ sinh là?",a:["Băng hà","Núi lửa","Va chạm thiên thạch","Nhiều nguyên nhân"],c:3},
+
+    // LEVEL 3 – ĐẠI TRUNG SINH (12 câu)
+    {l:3,q:"Đại Trung sinh còn gọi là?",a:["Đại cá","Đại bò sát","Đại thú","Đại người"],c:1},
+    {l:3,q:"Khủng long xuất hiện ở kỉ nào?",a:["Tam Điệp","Jura","Phấn trắng","Pecmi"],c:0},
+    {l:3,q:"Khủng long tuyệt diệt cuối kỉ nào?",a:["Jura","Tam Điệp","Phấn trắng","Pecmi"],c:2},
+    {l:3,q:"Thú đầu tiên xuất hiện ở kỉ nào?",a:["Tam Điệp","Jura","Phấn trắng","Cacbon"],c:0},
+    {l:3,q:"Chim xuất hiện lần đầu ở kỉ nào?",a:["Tam Điệp","Jura","Phấn trắng","Pecmi"],c:1},
+    {l:3,q:"Thực vật hạt kín xuất hiện ở kỉ nào?",a:["Tam Điệp","Jura","Phấn trắng","Cacbon"],c:2},
+    {l:3,q:"Bò sát chiếm ưu thế ở đại nào?",a:["Cổ sinh","Trung sinh","Tân sinh","Nguyên sinh"],c:1},
+    {l:3,q:"Khí hậu Trung sinh nhìn chung như thế nào?",a:["Lạnh","Ôn hòa","Nóng ẩm","Khô hạn"],c:2},
+    {l:3,q:"Sinh vật biển Trung sinh phát triển mạnh là?",a:["San hô","Cá mập","Bò sát biển","Côn trùng"],c:2},
+    {l:3,q:"Sự kiện tuyệt diệt cuối Trung sinh do nguyên nhân chính nào?",a:["Núi lửa","Biến đổi khí hậu","Thiên thạch","Băng hà"],c:2},
+    {l:3,q:"Đại Trung sinh kéo dài khoảng bao nhiêu triệu năm?",a:["100","150","180","250"],c:3},
+    {l:3,q:"Nhóm sinh vật bắt đầu phát triển mạnh cuối Trung sinh là?",a:["Bò sát","Cá","Thú","Lưỡng cư"],c:2},
+
+    // LEVEL 4 – ĐẠI TÂN SINH (12 câu)
+    {l:4,q:"Đại Tân sinh bắt đầu cách đây khoảng bao nhiêu triệu năm?",a:["230","180","66","100"],c:2},
+    {l:4,q:"Loài người xuất hiện ở đại nào?",a:["Cổ sinh","Trung sinh","Tân sinh","Nguyên sinh"],c:2},
+    {l:4,q:"Sinh vật chiếm ưu thế ở đại Tân sinh là?",a:["Cá","Bò sát","Thú – chim","Côn trùng"],c:2},
+    {l:4,q:"Thực vật hạt kín phát triển mạnh ở đại nào?",a:["Cổ sinh","Trung sinh","Tân sinh","Nguyên sinh"],c:2},
+    {l:4,q:"Thú ăn cỏ phát triển mạnh liên quan đến sự xuất hiện của?",a:["Rừng","Đồng cỏ","Sa mạc","Đầm lầy"],c:1},
+    {l:4,q:"Kỉ Đệ Tứ thuộc đại nào?",a:["Cổ sinh","Trung sinh","Tân sinh","Nguyên sinh"],c:2},
+    {l:4,q:"Người tinh khôn (Homo sapiens) xuất hiện khoảng bao nhiêu năm trước?",a:["10 nghìn","100 nghìn","1 triệu","10 triệu"],c:1},
+    {l:4,q:"Đặc điểm nổi bật của đại Tân sinh là?",a:["Bò sát phát triển","Thú – chim phát triển","Cá phát triển","Lưỡng cư phát triển"],c:1},
+    {l:4,q:"Biến đổi khí hậu lớn ở đại Tân sinh là?",a:["Nóng lên","Băng hà","Khô hạn","Mưa nhiều"],c:1},
+    {l:4,q:"Thực vật chiếm ưu thế hiện nay là?",a:["Hạt trần","Rêu","Quyết","Hạt kín"],c:3},
+    {l:4,q:"Sự tiến hóa của loài người gắn liền với yếu tố nào?",a:["Biết bay","Biết sử dụng lửa","Biết quang hợp","Có vảy"],c:1},
+    {l:4,q:"Hoạt động nào của con người ảnh hưởng mạnh đến sinh giới hiện nay?",a:["Săn bắt","Công nghiệp","Nông nghiệp","Tất cả các ý"],c:3}
+  ];
+
+  let index = 0, score = 0, timeLeft = 20, timer = null, player = "";
+
+  function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } }
+  shuffle(quiz);
+
+  function levelName(l){ return ["","LEVEL 1 – ĐẠI NGUYÊN SINH","LEVEL 2 – ĐẠI CỔ SINH","LEVEL 3 – ĐẠI TRUNG SINH","LEVEL 4 – ĐẠI TÂN SINH"][l]; }
+
+  function startGame(){
+    player = el.playerName.value || 'Học sinh';
+    el.playerLabel.innerText = player;
+    el.startScreen.style.display = 'none';
+    el.gameScreen.style.display = 'block';
+    loadQuestion();
+  }
+
+  function startTimer(){
+    clearInterval(timer);
+    timeLeft = 20;
+    el.time.innerText = timeLeft;
+    timer = setInterval(()=>{ timeLeft--; el.time.innerText = timeLeft; if(timeLeft<=0){ clearInterval(timer); nextQuestion(); } },1000);
+  }
+
+  function loadQuestion(){
+    const q = quiz[index];
+    el.level.innerText = levelName(q.l);
+    el.question.innerText = `Câu ${index+1}: ${q.q}`;
+    el.score.innerText = score;
+    el.status.innerText = '';
+    el.answers.innerHTML = '';
+    q.a.forEach((t,i)=>{
+      const b = document.createElement('button');
+      b.innerText = `${i+1}. ${t}`;
+      b.addEventListener('click',()=>checkAnswer(b,i));
+      el.answers.appendChild(b);
+    });
+    startTimer();
+  }
+
+  function checkAnswer(btn,i){
+    clearInterval(timer);
+    const q = quiz[index];
+    el.answers.querySelectorAll('button').forEach(b=>b.disabled=true);
+    if(i===q.c){ btn.classList.add('correct'); score+=10; el.soundCorrect.play(); el.status.innerText='✅ Đúng! +10 điểm'; }
+    else { btn.classList.add('wrong'); el.answers.querySelectorAll('button')[q.c].classList.add('correct'); el.soundWrong.play(); el.status.innerText='❌ Sai rồi'; }
+    el.score.innerText = score;
+  }
+
+  function nextQuestion(){ index++; if(index < quiz.length) loadQuestion(); else showLeaderboard(); }
+
+  function showLeaderboard(){ clearInterval(timer); el.app.innerHTML = `<h1>🎉 Hoàn thành!</h1><p style='text-align:center;font-size:20px;'>${player} đạt <b>${score}</b> điểm</p>`; }
+
+  el.startBtn.addEventListener('click', startGame);
+  el.nextBtn.addEventListener('click', nextQuestion);
+
+});
+</script>
+</body>
+</html>
